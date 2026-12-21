@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>旅Log</title>
+  <style>
+    :root {
+      --teal: #00ACC1;
+      --teal-dark: #0097A7;
+      --teal-soft: #E0F7FA;
+      --teal-text: #00838F;
+      --bg: #f3f6f7;
+      --card: #ffffff;
+      --text: #334155;
+      --text-strong: #0F172A;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --danger: #DC2626;
+      --danger-soft: #FEE2E2;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 固定アプリシェル: 全体スクロール・横揺れ・バウンスを防止 */
+    html, body {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+      overscroll-behavior-x: none;
+      touch-action: pan-y;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+    }
+
+    input, select, textarea, button {
+      font-family: inherit;
+    }
+
+    /* iOS Safariの入力時自動ズームを防止 */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+      overflow-x: hidden;
+      overscroll-behavior: none;
+      overscroll-behavior-x: none;
+      touch-action: pan-y;
+      box-shadow: 0 0 24px rgba(15, 23, 42, 0.08);
+    }
+
+    @media (min-width: 521px) {
+      .app-shell {
+        max-width: 520px;
+      }
+    }
+
+    /* ヘッダー（固定） */
+    .app-header {
+      flex-shrink: 0;
+      background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+      color: #ffffff;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+      z-index: 20;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 40px;
+    }
+
+    .header-title-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .header-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    .header-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      opacity: 0.9;
+      overflow-wrap: anywhere;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+    }
+
+    .icon-btn:active {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    /* 詳細サブタブ（固定） */
+    .sub-tabs {
+      flex-shrink: 0;
+      display: flex;
+      background: var(--teal-dark);
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .sub-tab {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 6px;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+    }
+
+    .sub-tab.active {
+      color: #ffffff;
+      border-bottom-color: #ffffff;
+    }
+
+    /* メインスクロール領域 */
+    .app-main {
+      flex: 1;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      overscroll-behavior-x: none;
+      touch-action: pan-y;
+      padding: 14px 14px calc(120px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* ボトムナビ（固定） */
+    .app-nav {
+      flex-shrink: 0;
+      display: flex;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+      z-index: 20;
+    }
+
+    .nav-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--teal-text);
+    }
+
+    /* FAB */
+    .fab {
+      position: absolute;
+      right: 16px;
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      width: 52px;
+      height: 52px;
+      border-radius: 999px;
+      border: none;
+      background: var(--teal);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(0, 172, 193, 0.35);
+      cursor: pointer;
+      z-index: 25;
+    }
+
+    .fab:active {
+      background: var(--teal-dark);
+      transform: scale(0.96);
+    }
+
+    /* カード & 共通UI */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      margin-bottom: 12px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-strong);
+    }
+
+    .empty-box {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* 旅行一覧 2カラムグリッド */
+    .trips-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .trip-card {
+      border: none;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      padding: 0;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .trip-cover {
+      height: 100px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.9);
+      position: relative;
+    }
+
+    .trip-body {
+      padding: 10px 10px 12px;
+      min-width: 0;
+    }
+
+    .trip-title {
+      margin: 0 0 6px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-strong);
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .trip-dates {
+      margin: 0;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* しおり タイムライン */
+    .day-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .day-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: #fafcfd;
+    }
+
+    .day-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--teal-text);
+    }
+
+    .day-date {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .timeline-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+    }
+
+    .timeline-item:last-child {
+      border-bottom: none;
+    }
+
+    .timeline-item:active {
+      background: #f8fafc;
+    }
+
+    .tl-time {
+      width: 50px;
+      flex-shrink: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--teal-text);
+      line-height: 1.25;
+      padding-top: 2px;
+    }
+
+    .tl-time-end {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .tl-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: var(--teal-soft);
+      color: var(--teal-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .tl-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tl-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-strong);
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .tl-note {
+      margin: 3px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .tl-place {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--teal-soft);
+      color: var(--teal-text);
+      font-size: 11px;
+      font-weight: 600;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    .tl-place svg {
+      flex-shrink: 0;
+    }
+
+    /* 費用 & 比較 */
+    .total-banner {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .total-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .total-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--teal-text);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 10px 6px;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .stat-val {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-strong);
+      overflow-wrap: anywhere;
+    }
+
+    .stat-val.best {
+      color: var(--teal-text);
+    }
+
+    .bar-item {
+      margin-bottom: 12px;
+    }
+
+    .bar-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .bar-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .bar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      min-width: 0;
+    }
+
+    .bar-price {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-strong);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .bar-price.best {
+      color: var(--teal-text);
+    }
+
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: #94a3b8;
+    }
+
+    .bar-fill.best {
+      background: var(--teal);
+    }
+
+    .exp-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .exp-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .exp-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 5px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--teal-soft);
+      color: var(--teal-text);
+      overflow-wrap: anywhere;
+    }
+
+    .badge-gray {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .badge-best {
+      background: #CCFBF1;
+      color: #0F766E;
+      font-weight: 700;
+    }
+
+    .exp-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-strong);
+      overflow-wrap: anywhere;
+    }
+
+    .exp-amount {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-strong);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .exp-amount.best {
+      color: var(--teal-text);
+    }
+
+    .exp-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    /* ボタン & フォーム */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-primary {
+      background: var(--teal);
+      color: #ffffff;
+    }
+
+    .btn-primary:active {
+      background: var(--teal-dark);
+    }
+
+    .btn-secondary {
+      background: var(--teal-soft);
+      color: var(--teal-text);
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .field {
+      margin-bottom: 12px;
+      min-width: 0;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      max-width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      background: #ffffff;
+      color: var(--text-strong);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 2px rgba(0, 172, 193, 0.16);
+    }
+
+    /* 出発地・目的地のアクティブ枠線ハイライト */
+    .input.route-active {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 2px rgba(0, 172, 193, 0.18);
+    }
+
+    .textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    /* スマート入力ボックス */
+    .smart-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .smart-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+
+    .chip-soft {
+      border: 1px solid #b2ebf2;
+      background: var(--teal-soft);
+      color: var(--teal-text);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .route-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .route-row .input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .swap-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    /* モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90dvh;
+      background: #ffffff;
+      border-radius: 18px 18px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-strong);
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: none;
+      background: #f1f5f9;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .modal-body {
+      flex: 1;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      overscroll-behavior-x: none;
+      touch-action: pan-y;
+      padding: 14px 16px calc(28px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .modal-actions .btn-primary {
+      flex: 1;
+    }
+
+    /* チェックリスト */
+    .cl-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: nowrap;
+    }
+
+    .cl-pill {
+      flex: 1;
+      min-width: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .cl-pill.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+
+    .cl-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--teal-soft);
+      color: var(--teal-text);
+    }
+
+    .cl-pill.active .cl-count {
+      background: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+
+    .cl-util-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .cl-util-btn:active {
+      background: #f1f5f9;
+      color: var(--teal-text);
+    }
+
+    .cl-group-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .cl-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      background: #fafcfd;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .cl-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+    }
+
+    .cl-item:last-child {
+      border-bottom: none;
+    }
+
+    .cl-item:active {
+      background: #f8fafc;
+    }
+
+    .cl-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1.8px solid #cbd5e1;
+      background: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #ffffff;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cl-item.checked .cl-check {
+      background: var(--teal);
+      border-color: var(--teal);
+    }
+
+    .cl-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-strong);
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .cl-item.checked .cl-text {
+      color: #94a3b8;
+      text-decoration: line-through;
+    }
+
+    .cl-edit-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .cl-edit-btn:active {
+      background: #f1f5f9;
+      color: var(--teal-text);
+    }
+
+    /* トースト */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.9);
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 80;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header id="app-header" class="app-header"></header>
+    <div id="sub-tabs-container"></div>
+    <main id="app-main" class="app-main"></main>
+
+    <button id="fab-btn" type="button" class="fab" aria-label="追加" onclick="onFabClick()"></button>
+
+    <nav class="app-nav" aria-label="メインナビゲーション">
+      <button type="button" class="nav-btn" data-tab="trips" onclick="switchTab('trips')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="4" x2="9" y2="10"/></svg>
+        <span>旅行一覧</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="compare" onclick="switchTab('compare')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>費用比較</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>設定</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- モーダル -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" onclick="if(event.target === this) closeModal()">
+    <div class="modal-sheet" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h2 id="modal-title" class="modal-title"></h2>
+        <button type="button" class="modal-close" aria-label="閉じる" onclick="closeModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const STORAGE_KEY = 'tabilog_v2_data';
+
+    const CATEGORIES = [
+      { id: 'flight', label: '飛行機・交通' },
+      { id: 'hotel', label: 'ホテル・宿泊' },
+      { id: 'ticket', label: 'チケット・娯楽' },
+      { id: 'food', label: '飲食' },
+      { id: 'other', label: 'その他' }
+    ];
+
+    const DIRECTIONS = ['往路', '復路', '往復', '片道'];
+    const TRANSIT_TYPES = ['航空券', '新幹線', '電車', 'バス・他'];
+    const DEFAULT_LOCATIONS = ['鹿児島', '羽田', '関西', '奄美', '福岡'];
+    const DEFAULT_PROVIDERS = ['JAL', 'ANA', 'ピーチ', 'スカイマーク', 'JR', 'アパホテル'];
+
+    const COVER_GRADIENTS = [
+      'linear-gradient(135deg, #00ACC1, #00838F)',
+      'linear-gradient(135deg, #26A69A, #00695C)',
+      'linear-gradient(135deg, #29B6F6, #0277BD)',
+      'linear-gradient(135deg, #5C6BC0, #3949AB)'
+    ];
+
+    const ICONS = {
+      back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
+      edit: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>',
+      plus: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+      pin: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+      swap: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>',
+      compass: '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+      plane: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>',
+      train: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="15" rx="2"/><line x1="4" y1="11" x2="20" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/><line x1="8" y1="18" x2="6" y2="21"/><line x1="16" y1="18" x2="18" y2="21"/></svg>',
+      hotel: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14"/><path d="M3 11h18"/><path d="M7 11V8h3v3"/><line x1="2" y1="21" x2="22" y2="21"/></svg>',
+      bag: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+      food: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
+      star: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+      check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+      checklist: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+      reset: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>'
+    };
+
+    const CHECKLIST_GROUPS = {
+      packing: ['必需品', 'ライブ・イベント', 'その他'],
+      todo: ['出発前', '当日・帰宅後', 'その他']
+    };
+
+    function getSampleData() {
+      return {
+        trips: []
+      };
+    }
+
+    function ensureChecklist(trip) {
+      if (!trip.checklist || typeof trip.checklist !== 'object') {
+        trip.checklist = { packing: [], todo: [] };
+      }
+      if (!Array.isArray(trip.checklist.packing)) trip.checklist.packing = [];
+      if (!Array.isArray(trip.checklist.todo)) trip.checklist.todo = [];
+      return trip.checklist;
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getSampleData();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.trips)) return getSampleData();
+        return parsed;
+      } catch (e) {
+        return getSampleData();
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+      } catch (e) {
+        showToast('保存に失敗しました');
+      }
+    }
+
+    let state = {
+      data: loadData(),
+      tab: 'trips',
+      selectedTripId: null,
+      detailTab: 'itinerary',
+      checklistType: 'packing',
+      compareCategory: 'flight',
+      compareRoute: 'all'
+    };
+
+    let expFormState = { dir: '', type: '' };
+    let activeRouteField = 'from';
+    let toastTimer = null;
+
+    function esc(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function uid(prefix) {
+      return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function yen(n) {
+      return Number(n || 0).toLocaleString('ja-JP') + '円';
+    }
+
+    function formatDate(d) {
+      if (!d) return '';
+      return String(d).replace(/-/g, '/');
+    }
+
+    function normalizeRoute(r) {
+      if (!r) return '';
+      return String(r)
+        .trim()
+        .replace(/[\u2194\uFE0E\uFE0F]/g, '⇔')
+        .replace(/↔/g, '⇔')
+        .replace(/->/g, '⇔')
+        .replace(/→/g, '⇔')
+        .replace(/\s*⇔\s*/g, '⇔')
+        .replace(/⇔+/g, '⇔');
+    }
+
+    function splitRoute(r) {
+      const norm = normalizeRoute(r);
+      if (!norm) return { from: '', to: '' };
+      if (!norm.includes('⇔')) return { from: norm, to: '' };
+      const parts = norm.split('⇔');
+      return { from: (parts[0] || '').trim(), to: (parts[1] || '').trim() };
+    }
+
+    function getCategoryLabel(id) {
+      const found = CATEGORIES.find(c => c.id === id);
+      return found ? found.label : 'その他';
+    }
+
+    function getTimelineIcon(type) {
+      return ICONS[type] || ICONS.star;
+    }
+
+    function getTrip(id = state.selectedTripId) {
+      return state.data.trips.find(t => t.id === id) || null;
+    }
+
+    function getAllLocations() {
+      const set = new Set(DEFAULT_LOCATIONS);
+      state.data.trips.forEach(t => {
+        (t.expenses || []).forEach(ex => {
+          const { from, to } = splitRoute(ex.route);
+          if (from) set.add(from);
+          if (to) set.add(to);
+        });
+      });
+      return Array.from(set);
+    }
+
+    function getAllProviders() {
+      const set = new Set(DEFAULT_PROVIDERS);
+      state.data.trips.forEach(t => {
+        (t.expenses || []).forEach(ex => {
+          if (ex.provider && ex.provider.trim()) set.add(ex.provider.trim());
+        });
+      });
+      return Array.from(set);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2000);
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      state.selectedTripId = null;
+      const main = document.getElementById('app-main');
+      if (main) main.scrollTop = 0;
+      render();
+    }
+
+    function openTrip(tripId) {
+      state.selectedTripId = tripId;
+      state.detailTab = 'itinerary';
+      const main = document.getElementById('app-main');
+      if (main) main.scrollTop = 0;
+      render();
+    }
+
+    function switchDetailTab(subTab) {
+      state.detailTab = subTab;
+      const main = document.getElementById('app-main');
+      if (main) main.scrollTop = 0;
+      render();
+    }
+
+    function onFabClick() {
+      if (state.selectedTripId) {
+        if (state.detailTab === 'itinerary') openItineraryModal();
+        else if (state.detailTab === 'expenses') openExpenseModal();
+        else if (state.detailTab === 'checklist') openChecklistModal();
+        else openTripModal(state.selectedTripId);
+      } else if (state.tab === 'trips') {
+        openTripModal();
+      }
+    }
+
+    function render() {
+      const header = document.getElementById('app-header');
+      const subTabs = document.getElementById('sub-tabs-container');
+      const main = document.getElementById('app-main');
+      const fab = document.getElementById('fab-btn');
+      const navBtns = document.querySelectorAll('.nav-btn');
+
+      navBtns.forEach(btn => {
+        btn.classList.toggle('active', !state.selectedTripId && btn.dataset.tab === state.tab);
+      });
+
+      if (state.selectedTripId) {
+        const trip = getTrip();
+        if (!trip) {
+          state.selectedTripId = null;
+          render();
+          return;
+        }
+        header.innerHTML = `
+          <div class="header-row">
+            <button type="button" class="icon-btn" aria-label="戻る" onclick="switchTab('trips')">${ICONS.back}</button>
+            <div class="header-title-wrap">
+              <h1 class="header-title">${esc(trip.title)}</h1>
+              <p class="header-sub">${esc(formatDate(trip.startDate))} 〜 ${esc(formatDate(trip.endDate))}</p>
+            </div>
+            <button type="button" class="icon-btn" aria-label="旅行を編集" onclick="openTripModal('${esc(trip.id)}')">${ICONS.edit}</button>
+          </div>
+        `;
+        subTabs.innerHTML = `
+          <div class="sub-tabs">
+            <button type="button" class="sub-tab ${state.detailTab === 'itinerary' ? 'active' : ''}" onclick="switchDetailTab('itinerary')">しおり</button>
+            <button type="button" class="sub-tab ${state.detailTab === 'expenses' ? 'active' : ''}" onclick="switchDetailTab('expenses')">費用</button>
+            <button type="button" class="sub-tab ${state.detailTab === 'checklist' ? 'active' : ''}" onclick="switchDetailTab('checklist')">チェック</button>
+            <button type="button" class="sub-tab ${state.detailTab === 'info' ? 'active' : ''}" onclick="switchDetailTab('info')">基本情報</button>
+          </div>
+        `;
+        fab.innerHTML = ICONS.plus;
+        fab.classList.toggle('hidden', state.detailTab === 'info');
+
+        if (state.detailTab === 'itinerary') main.innerHTML = renderItinerary(trip);
+        else if (state.detailTab === 'expenses') main.innerHTML = renderTripExpenses(trip);
+        else if (state.detailTab === 'checklist') main.innerHTML = renderChecklist(trip);
+        else main.innerHTML = renderTripInfo(trip);
+        return;
+      }
+
+      subTabs.innerHTML = '';
+
+      if (state.tab === 'trips') {
+        header.innerHTML = `
+          <div class="header-row">
+            <div class="header-title-wrap">
+              <h1 class="header-title">旅Log</h1>
+              <p class="header-sub">しおり・ホテル・旅費比較</p>
+            </div>
+          </div>
+        `;
+        fab.innerHTML = ICONS.plus;
+        fab.classList.remove('hidden');
+        main.innerHTML = renderTripsList();
+      } else if (state.tab === 'compare') {
+        header.innerHTML = `
+          <div class="header-row">
+            <div class="header-title-wrap">
+              <h1 class="header-title">費用比較</h1>
+              <p class="header-sub">過去の旅費を区間・日付別に比較</p>
+            </div>
+          </div>
+        `;
+        fab.classList.add('hidden');
+        main.innerHTML = renderCompareView();
+      } else {
+        header.innerHTML = `
+          <div class="header-row">
+            <div class="header-title-wrap">
+              <h1 class="header-title">設定</h1>
+              <p class="header-sub">バックアップ・データ管理</p>
+            </div>
+          </div>
+        `;
+        fab.classList.add('hidden');
+        main.innerHTML = renderSettingsView();
+      }
+    }
+
+    function renderTripsList() {
+      const trips = [...state.data.trips].sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''));
+      if (!trips.length) {
+        return `<div class="empty-box">まだ旅行が登録されていません。<br>右下の「＋」ボタンから追加してください。</div>`;
+      }
+      return `
+        <div class="trips-grid">
+          ${trips.map((t, i) => {
+            const grad = COVER_GRADIENTS[(t.gradientIndex != null ? t.gradientIndex : i) % COVER_GRADIENTS.length];
+            return `
+              <button type="button" class="trip-card" onclick="openTrip('${esc(t.id)}')">
+                <div class="trip-cover" style="background: ${grad};">${ICONS.compass}</div>
+                <div class="trip-body">
+                  <h2 class="trip-title">${esc(t.title)}</h2>
+                  <p class="trip-dates">${esc(formatDate(t.startDate))}<br>〜 ${esc(formatDate(t.endDate))}</p>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderItinerary(trip) {
+      const items = [...(trip.itinerary || [])].sort((a, b) => {
+        if ((a.day || 1) !== (b.day || 1)) return (a.day || 1) - (b.day || 1);
+        return (a.startTime || '').localeCompare(b.startTime || '');
+      });
+      if (!items.length) {
+        return `<div class="empty-box">しおりがまだ登録されていません。<br>右下の「＋」ボタンから予定を追加できます。</div>`;
+      }
+      const groups = {};
+      items.forEach(item => {
+        const d = item.day || 1;
+        if (!groups[d]) groups[d] = { date: item.date || '', items: [] };
+        groups[d].items.push(item);
+      });
+      return Object.keys(groups).sort((a, b) => Number(a) - Number(b)).map(day => {
+        const g = groups[day];
+        return `
+          <div class="day-card">
+            <div class="day-head">
+              <span class="day-label">${esc(day)}日目</span>
+              <span class="day-date">${esc(formatDate(g.date))}</span>
+            </div>
+            ${g.items.map(it => `
+              <div class="timeline-item" onclick="openItineraryModal('${esc(it.id)}')">
+                <div class="tl-time">
+                  ${esc(it.startTime || '--:--')}
+                  ${it.endTime ? `<span class="tl-time-end">-${esc(it.endTime)}</span>` : ''}
+                </div>
+                <div class="tl-icon">${getTimelineIcon(it.type)}</div>
+                <div class="tl-content">
+                  <p class="tl-title">${esc(it.title)}</p>
+                  ${it.note ? `<p class="tl-note">${esc(it.note)}</p>` : ''}
+                  ${it.place ? `<span class="tl-place">${ICONS.pin}<span>${esc(it.place)}</span></span>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTripExpenses(trip) {
+      const list = [...(trip.expenses || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const total = list.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+      return `
+        <div class="total-banner">
+          <div>
+            <div class="total-label">この旅行の合計費用</div>
+            <div class="total-val">${yen(total)}</div>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="openExpenseModal()">追加</button>
+        </div>
+        ${list.length ? list.map(ex => {
+          const normRoute = normalizeRoute(ex.route);
+          return `
+            <div class="exp-card" onclick="openExpenseModal('${esc(ex.id)}')">
+              <div class="exp-top">
+                <div style="min-width:0; flex:1;">
+                  <div class="exp-badges">
+                    <span class="badge badge-gray">${esc(getCategoryLabel(ex.category))}</span>
+                    ${normRoute ? `<span class="badge">${esc(normRoute)}</span>` : ''}
+                  </div>
+                  <p class="exp-title">${esc(ex.title)}</p>
+                </div>
+                <div class="exp-amount">${yen(ex.amount)}</div>
+              </div>
+              <div class="exp-sub">
+                ${esc(formatDate(ex.date))}${ex.provider ? ' ・ ' + esc(ex.provider) : ''}${ex.memo ? '（' + esc(ex.memo) + '）' : ''}
+              </div>
+            </div>
+          `;
+        }).join('') : `<div class="empty-box">費用がまだ登録されていません。</div>`}
+      `;
+    }
+
+    function renderTripInfo(trip) {
+      return `
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">宿泊先・ホテル</h2>
+          </div>
+          <p style="margin:0; font-size:14px; font-weight:700; color:var(--text-strong); overflow-wrap:anywhere;">
+            ${esc(trip.hotel || '未登録')}
+          </p>
+          ${trip.mapUrl ? `
+            <div style="margin-top:10px;">
+              <a href="${esc(trip.mapUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="text-decoration:none;">
+                ${ICONS.pin}<span>地図を開く</span>
+              </a>
+            </div>
+          ` : ''}
+        </div>
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">メモ</h2>
+          </div>
+          <p style="margin:0; font-size:13px; line-height:1.6; color:var(--text); white-space:pre-wrap; overflow-wrap:anywhere;">
+            ${esc(trip.memo || 'メモはありません')}
+          </p>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" onclick="openTripModal('${esc(trip.id)}')">基本情報・ホテルを編集</button>
+      `;
+    }
+
+    function switchChecklistType(type) {
+      state.checklistType = type === 'todo' ? 'todo' : 'packing';
+      render();
+    }
+
+    function renderChecklist(trip) {
+      const cl = ensureChecklist(trip);
+      const pDone = cl.packing.filter(i => i.checked).length;
+      const tDone = cl.todo.filter(i => i.checked).length;
+      const activeType = state.checklistType === 'todo' ? 'todo' : 'packing';
+      const items = cl[activeType] || [];
+
+      const groupsMap = {};
+      items.forEach(item => {
+        const g = (item.group || 'その他').trim() || 'その他';
+        if (!groupsMap[g]) groupsMap[g] = [];
+        groupsMap[g].push(item);
+      });
+      const defaultOrder = CHECKLIST_GROUPS[activeType] || [];
+      const groupNames = Object.keys(groupsMap).sort((a, b) => {
+        const ia = defaultOrder.indexOf(a);
+        const ib = defaultOrder.indexOf(b);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a.localeCompare(b, 'ja');
+      });
+
+      return `
+        <div class="cl-toolbar">
+          <button type="button" class="cl-pill ${activeType === 'packing' ? 'active' : ''}" onclick="switchChecklistType('packing')">
+            ${ICONS.bag}
+            <span>持ち物</span>
+            <span class="cl-count">${pDone}/${cl.packing.length}</span>
+          </button>
+          <button type="button" class="cl-pill ${activeType === 'todo' ? 'active' : ''}" onclick="switchChecklistType('todo')">
+            ${ICONS.checklist}
+            <span>やること</span>
+            <span class="cl-count">${tDone}/${cl.todo.length}</span>
+          </button>
+          <button type="button" class="cl-util-btn" aria-label="すべて未チェックにする" title="すべて未チェックにする" onclick="resetChecksForActive()">
+            ${ICONS.reset}
+          </button>
+        </div>
+
+        ${groupNames.length ? groupNames.map(gName => `
+          <div class="cl-group-card">
+            <div class="cl-group-head">
+              <span>${esc(gName)}</span>
+              <span>${groupsMap[gName].filter(i => i.checked).length}/${groupsMap[gName].length}</span>
+            </div>
+            ${groupsMap[gName].map(it => `
+              <div class="cl-item ${it.checked ? 'checked' : ''}" onclick="toggleCheckItem('${esc(activeType)}', '${esc(it.id)}')">
+                <span class="cl-check">${it.checked ? ICONS.check : ''}</span>
+                <span class="cl-text">${esc(it.title)}</span>
+                <button type="button" class="cl-edit-btn" aria-label="編集" onclick="event.stopPropagation(); openChecklistModal('${esc(it.id)}', '${esc(activeType)}')">
+                  ${ICONS.edit}
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `).join('') : `<div class="empty-box">${activeType === 'packing' ? '持ち物' : 'やること'}がまだ登録されていません。<br>右下の「＋」ボタンから追加できます。</div>`}
+      `;
+    }
+
+    function toggleCheckItem(type, itemId) {
+      const trip = getTrip();
+      if (!trip) return;
+      const cl = ensureChecklist(trip);
+      const list = cl[type] || [];
+      const target = list.find(i => i.id === itemId);
+      if (!target) return;
+      target.checked = !target.checked;
+      saveData();
+      render();
+    }
+
+    function resetChecksForActive() {
+      const trip = getTrip();
+      if (!trip) return;
+      const cl = ensureChecklist(trip);
+      const list = cl[state.checklistType] || [];
+      if (!list.length) return;
+      list.forEach(i => { i.checked = false; });
+      saveData();
+      render();
+      showToast('すべて未チェックにしました');
+    }
+
+    function setChecklistModalGroup(groupName) {
+      const el = document.getElementById('cl-group-input');
+      if (el) el.value = groupName;
+    }
+
+    function openChecklistModal(itemId = null, forceType = null) {
+      const trip = getTrip();
+      if (!trip) return;
+      const cl = ensureChecklist(trip);
+      const type = forceType || state.checklistType || 'packing';
+      const it = itemId ? (cl[type] || []).find(i => i.id === itemId) : null;
+      const typeLabel = type === 'todo' ? 'やること' : '持ち物';
+      const modalTitle = it ? `${typeLabel}を編集` : `${typeLabel}を追加`;
+      const groupChips = Array.from(new Set([
+        ...(CHECKLIST_GROUPS[type] || []),
+        ...(cl[type] || []).map(x => x.group).filter(Boolean)
+      ]));
+
+      openModal(modalTitle, `
+        <form onsubmit="saveChecklistForm(event, '${esc(itemId || '')}', '${esc(type)}')">
+          <div class="field">
+            <label>グループ</label>
+            <input type="text" name="group" id="cl-group-input" class="input" value="${esc(it?.group || (type === 'todo' ? '出発前' : '必需品'))}" placeholder="${type === 'todo' ? '例：出発前 / その他' : '例：必需品 / その他'}">
+            <div class="chip-row" style="margin-top:6px;">
+              ${groupChips.map(g => `<button type="button" class="chip-soft" onclick="setChecklistModalGroup('${esc(g)}')">${esc(g)}</button>`).join('')}
+            </div>
+          </div>
+          <div class="field">
+            <label>項目名 *</label>
+            <input type="text" name="title" class="input" required value="${esc(it?.title || '')}" placeholder="${type === 'todo' ? '例：航空券のチェックイン' : '例：モバイルバッテリー'}">
+          </div>
+          <div class="modal-actions">
+            ${it ? `<button type="button" class="btn btn-danger" onclick="deleteChecklistItem('${esc(type)}', '${esc(it.id)}')">削除</button>` : ''}
+            <button type="submit" class="btn btn-primary">保存</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveChecklistForm(e, itemId, fixedType) {
+      e.preventDefault();
+      const trip = getTrip();
+      if (!trip) return;
+      const cl = ensureChecklist(trip);
+      const fd = new FormData(e.target);
+      const type = (fixedType || state.checklistType) === 'todo' ? 'todo' : 'packing';
+      const group = String(fd.get('group') || 'その他').trim() || 'その他';
+      const title = String(fd.get('title') || '').trim();
+      if (!title) return;
+
+      if (itemId) {
+        const list = cl[type] || [];
+        const existing = list.find(i => i.id === itemId);
+        if (existing) {
+          existing.group = group;
+          existing.title = title;
+        }
+      } else {
+        cl[type].push({ id: uid('cl'), group, title, checked: false });
+      }
+      state.checklistType = type;
+      saveData();
+      closeModal();
+      render();
+      showToast('保存しました');
+    }
+
+    function deleteChecklistItem(type, itemId) {
+      const trip = getTrip();
+      if (!trip) return;
+      const cl = ensureChecklist(trip);
+      cl[type] = (cl[type] || []).filter(i => i.id !== itemId);
+      saveData();
+      closeModal();
+      render();
+      showToast('削除しました');
+    }
+
+    function renderCompareView() {
+      const allExpenses = [];
+      state.data.trips.forEach(t => {
+        (t.expenses || []).forEach(ex => {
+          allExpenses.push({
+            ...ex,
+            tripId: t.id,
+            tripTitle: t.title,
+            normRoute: normalizeRoute(ex.route)
+          });
+        });
+      });
+
+      const catFiltered = allExpenses.filter(e => e.category === state.compareCategory);
+      const routes = Array.from(new Set(catFiltered.map(e => e.normRoute).filter(Boolean))).sort();
+      if (state.compareRoute !== 'all' && !routes.includes(state.compareRoute)) {
+        state.compareRoute = 'all';
+      }
+
+      const filtered = catFiltered
+        .filter(e => state.compareRoute === 'all' || e.normRoute === state.compareRoute)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      const amounts = filtered.map(e => Number(e.amount || 0));
+      const min = amounts.length ? Math.min(...amounts) : 0;
+      const max = amounts.length ? Math.max(...amounts) : 0;
+      const avg = amounts.length ? Math.round(amounts.reduce((s, n) => s + n, 0) / amounts.length) : 0;
+
+      return `
+        <div class="card">
+          <div class="form-grid-2">
+            <div class="field" style="margin-bottom:0;">
+              <label for="cmp-cat">カテゴリー</label>
+              <select id="cmp-cat" class="select" onchange="state.compareCategory = this.value; state.compareRoute = 'all'; render();">
+                ${CATEGORIES.map(c => `<option value="${esc(c.id)}" ${state.compareCategory === c.id ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="cmp-route">ルート・区間</label>
+              <select id="cmp-route" class="select" onchange="state.compareRoute = this.value; render();">
+                <option value="all" ${state.compareRoute === 'all' ? 'selected' : ''}>すべて</option>
+                ${routes.map(r => `<option value="${esc(r)}" ${state.compareRoute === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        ${filtered.length ? `
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-label">最安値</div>
+              <div class="stat-val best">${yen(min)}</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">平均</div>
+              <div class="stat-val">${yen(avg)}</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">最高値</div>
+              <div class="stat-val">${yen(max)}</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head">
+              <h2 class="section-title">日付別 価格比較</h2>
+            </div>
+            ${filtered.map(e => {
+              const isBest = Number(e.amount) === min;
+              const pct = max > 0 ? Math.max(8, Math.round((Number(e.amount) / max) * 100)) : 0;
+              return `
+                <div class="bar-item">
+                  <div class="bar-meta">
+                    <div class="bar-left">
+                      <span style="color:var(--muted); font-weight:600;">${esc(formatDate(e.date))}</span>
+                      ${e.provider ? `<span>${esc(e.provider)}</span>` : ''}
+                      ${e.normRoute ? `<span class="badge">${esc(e.normRoute)}</span>` : ''}
+                    </div>
+                    <div class="bar-price ${isBest ? 'best' : ''}">
+                      ${isBest ? `<span class="badge badge-best">最安</span>` : ''}
+                      <span>${yen(e.amount)}</span>
+                    </div>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill ${isBest ? 'best' : ''}" style="width:${pct}%;"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          ${filtered.map(e => {
+            const isBest = Number(e.amount) === min;
+            return `
+              <div class="exp-card" onclick="openTrip('${esc(e.tripId)}'); switchDetailTab('expenses');">
+                <div class="exp-top">
+                  <div style="min-width:0; flex:1;">
+                    <div class="exp-badges">
+                      <span class="badge">${esc(e.tripTitle)}</span>
+                      ${e.normRoute ? `<span class="badge badge-gray">${esc(e.normRoute)}</span>` : ''}
+                      ${isBest ? `<span class="badge badge-best">最安</span>` : ''}
+                    </div>
+                    <p class="exp-title">${esc(e.title)}</p>
+                  </div>
+                  <div class="exp-amount ${isBest ? 'best' : ''}">${yen(e.amount)}</div>
+                </div>
+                <div class="exp-sub">
+                  ${esc(formatDate(e.date))}${e.provider ? ' ・ ' + esc(e.provider) : ''}${e.memo ? '（' + esc(e.memo) + '）' : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        ` : `<div class="empty-box">この条件に合う費用データはありません。</div>`}
+      `;
+    }
+
+    function renderSettingsView() {
+      return `
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">バックアップ（JSON書き出し）</h2>
+          </div>
+          <p style="margin:0 0 10px; font-size:12px; color:var(--muted); line-height:1.5;">
+            現在の旅行・しおり・費用データをJSONファイルとして保存します。
+          </p>
+          <button type="button" class="btn btn-primary btn-block" onclick="exportData()">JSONをダウンロード</button>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">復元（JSON読み込み）</h2>
+          </div>
+          <p style="margin:0 0 10px; font-size:12px; color:var(--muted); line-height:1.5;">
+            保存したJSONファイルを選択してデータを復元します。
+          </p>
+          <input type="file" id="import-file" accept=".json,application/json" class="input" onchange="importData(event)">
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">データ初期化（全消去）</h2>
+          </div>
+          <p style="margin:0 0 10px; font-size:12px; color:var(--muted); line-height:1.5;">
+            保存されているすべての旅行・しおり・費用・チェックリストを消去して空の状態に戻します。
+          </p>
+          <button type="button" class="btn btn-danger btn-block" onclick="resetSampleData()">すべてのデータを消去</button>
+        </div>
+      `;
+    }
+
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    function openTripModal(tripId = null) {
+      const t = tripId ? getTrip(tripId) : null;
+      openModal(t ? '旅行を編集' : '新しい旅行を追加', `
+        <form onsubmit="saveTripForm(event, '${esc(tripId || '')}')">
+          <div class="field">
+            <label>旅行タイトル *</label>
+            <input type="text" name="title" class="input" required value="${esc(t?.title || '')}" placeholder="例：大阪ライブ遠征">
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label>開始日 *</label>
+              <input type="date" name="startDate" class="input" required value="${esc(t?.startDate || '')}">
+            </div>
+            <div class="field">
+              <label>終了日 *</label>
+              <input type="date" name="endDate" class="input" required value="${esc(t?.endDate || '')}">
+            </div>
+          </div>
+          <div class="field">
+            <label>ホテル・宿泊先</label>
+            <input type="text" name="hotel" class="input" value="${esc(t?.hotel || '')}" placeholder="例：アパホテル">
+          </div>
+          <div class="field">
+            <label>地図URL</label>
+            <input type="url" name="mapUrl" class="input" value="${esc(t?.mapUrl || '')}" placeholder="https://maps.google.com/...">
+          </div>
+          <div class="field">
+            <label>メモ</label>
+            <textarea name="memo" class="textarea" placeholder="持ち物や予約メモなど">${esc(t?.memo || '')}</textarea>
+          </div>
+          <div class="modal-actions">
+            ${t ? `<button type="button" class="btn btn-danger" onclick="deleteTrip('${esc(t.id)}')">削除</button>` : ''}
+            <button type="submit" class="btn btn-primary">保存</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveTripForm(e, tripId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        title: String(fd.get('title') || '').trim(),
+        startDate: String(fd.get('startDate') || ''),
+        endDate: String(fd.get('endDate') || ''),
+        hotel: String(fd.get('hotel') || '').trim(),
+        mapUrl: String(fd.get('mapUrl') || '').trim(),
+        memo: String(fd.get('memo') || '').trim()
+      };
+      if (tripId) {
+        const t = getTrip(tripId);
+        if (t) Object.assign(t, payload);
+      } else {
+        state.data.trips.push({
+          id: uid('trip'),
+          ...payload,
+          gradientIndex: state.data.trips.length % COVER_GRADIENTS.length,
+          itinerary: [],
+          expenses: [],
+          checklist: { packing: [], todo: [] }
+        });
+      }
+      saveData();
+      closeModal();
+      render();
+      showToast('保存しました');
+    }
+
+    function deleteTrip(tripId) {
+      state.data.trips = state.data.trips.filter(t => t.id !== tripId);
+      state.selectedTripId = null;
+      saveData();
+      closeModal();
+      render();
+      showToast('旅行を削除しました');
+    }
+
+    function openItineraryModal(itemId = null) {
+      const trip = getTrip();
+      if (!trip) return;
+      const it = itemId ? (trip.itinerary || []).find(i => i.id === itemId) : null;
+      openModal(it ? '予定を編集' : '予定を追加', `
+        <form onsubmit="saveItineraryForm(event, '${esc(itemId || '')}')">
+          <div class="form-grid-2">
+            <div class="field">
+              <label>日目 *</label>
+              <input type="number" name="day" min="1" class="input" required value="${esc(it?.day || 1)}">
+            </div>
+            <div class="field">
+              <label>日付</label>
+              <input type="date" name="date" class="input" value="${esc(it?.date || trip.startDate || '')}">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label>開始時刻</label>
+              <input type="time" name="startTime" class="input" value="${esc(it?.startTime || '')}">
+            </div>
+            <div class="field">
+              <label>終了時刻</label>
+              <input type="time" name="endTime" class="input" value="${esc(it?.endTime || '')}">
+            </div>
+          </div>
+          <div class="field">
+            <label>アイコン種別</label>
+            <select name="type" class="select">
+              <option value="plane" ${(it?.type || 'plane') === 'plane' ? 'selected' : ''}>飛行機</option>
+              <option value="train" ${it?.type === 'train' ? 'selected' : ''}>電車・新幹線</option>
+              <option value="hotel" ${it?.type === 'hotel' ? 'selected' : ''}>ホテル・宿泊</option>
+              <option value="bag" ${it?.type === 'bag' ? 'selected' : ''}>買い物・物販</option>
+              <option value="food" ${it?.type === 'food' ? 'selected' : ''}>飲食</option>
+              <option value="star" ${it?.type === 'star' ? 'selected' : ''}>イベント・観光</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>タイトル *</label>
+            <input type="text" name="title" class="input" required value="${esc(it?.title || '')}" placeholder="例：JAL / チェックイン">
+          </div>
+          <div class="field">
+            <label>場所</label>
+            <input type="text" name="place" class="input" value="${esc(it?.place || '')}" placeholder="例：羽田空港">
+          </div>
+          <div class="field">
+            <label>メモ</label>
+            <textarea name="note" class="textarea" placeholder="詳細メモ">${esc(it?.note || '')}</textarea>
+          </div>
+          <div class="modal-actions">
+            ${it ? `<button type="button" class="btn btn-danger" onclick="deleteItinerary('${esc(it.id)}')">削除</button>` : ''}
+            <button type="submit" class="btn btn-primary">保存</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveItineraryForm(e, itemId) {
+      e.preventDefault();
+      const trip = getTrip();
+      if (!trip) return;
+      const fd = new FormData(e.target);
+      const payload = {
+        day: Number(fd.get('day') || 1),
+        date: String(fd.get('date') || ''),
+        startTime: String(fd.get('startTime') || ''),
+        endTime: String(fd.get('endTime') || ''),
+        type: String(fd.get('type') || 'star'),
+        title: String(fd.get('title') || '').trim(),
+        place: String(fd.get('place') || '').trim(),
+        note: String(fd.get('note') || '').trim()
+      };
+      if (!trip.itinerary) trip.itinerary = [];
+      if (itemId) {
+        const target = trip.itinerary.find(i => i.id === itemId);
+        if (target) Object.assign(target, payload);
+      } else {
+        trip.itinerary.push({ id: uid('it'), ...payload });
+      }
+      saveData();
+      closeModal();
+      render();
+      showToast('予定を保存しました');
+    }
+
+    function deleteItinerary(itemId) {
+      const trip = getTrip();
+      if (!trip) return;
+      trip.itinerary = (trip.itinerary || []).filter(i => i.id !== itemId);
+      saveData();
+      closeModal();
+      render();
+      showToast('予定を削除しました');
+    }
+
+    function setActiveRouteField(field) {
+      activeRouteField = field === 'to' ? 'to' : 'from';
+      const fromEl = document.getElementById('exp-route-from');
+      const toEl = document.getElementById('exp-route-to');
+      if (fromEl) fromEl.classList.toggle('route-active', activeRouteField === 'from');
+      if (toEl) toEl.classList.toggle('route-active', activeRouteField === 'to');
+    }
+
+    function onExpenseCategoryChange(val) {
+      const isFlight = val === 'flight';
+      const smart = document.getElementById('flight-smart-box');
+      const route = document.getElementById('route-split-section');
+      if (smart) smart.classList.toggle('hidden', !isFlight);
+      if (route) route.classList.toggle('hidden', !isFlight);
+    }
+
+    function selectExpDir(dir) {
+      expFormState.dir = expFormState.dir === dir ? '' : dir;
+      document.querySelectorAll('[data-exp-dir]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.expDir === expFormState.dir);
+      });
+      applySmartTitle();
+    }
+
+    function selectExpType(type) {
+      expFormState.type = expFormState.type === type ? '' : type;
+      document.querySelectorAll('[data-exp-type]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.expType === expFormState.type);
+      });
+      applySmartTitle();
+    }
+
+    function applySmartTitle() {
+      const input = document.getElementById('exp-title-input');
+      if (!input) return;
+      const combined = (expFormState.dir || '') + (expFormState.type || '');
+      if (combined) input.value = combined;
+    }
+
+    function swapRouteInputs() {
+      const fromEl = document.getElementById('exp-route-from');
+      const toEl = document.getElementById('exp-route-to');
+      if (!fromEl || !toEl) return;
+      const tmp = fromEl.value;
+      fromEl.value = toEl.value;
+      toEl.value = tmp;
+    }
+
+    function tapLocationChip(loc) {
+      const fromEl = document.getElementById('exp-route-from');
+      const toEl = document.getElementById('exp-route-to');
+      if (!fromEl || !toEl) return;
+      if (activeRouteField === 'to') {
+        toEl.value = loc;
+      } else {
+        fromEl.value = loc;
+      }
+    }
+
+    function tapProviderChip(name) {
+      const el = document.getElementById('exp-provider-input');
+      if (el) el.value = name;
+    }
+
+    function openExpenseModal(expId = null) {
+      const trip = getTrip();
+      if (!trip) return;
+      const ex = expId ? (trip.expenses || []).find(i => i.id === expId) : null;
+      const cat = ex?.category || 'flight';
+      const { from, to } = splitRoute(ex?.route || '');
+      const locChips = getAllLocations();
+      const provChips = getAllProviders();
+
+      expFormState = { dir: '', type: '' };
+      if (ex?.title) {
+        DIRECTIONS.forEach(d => { if (ex.title.startsWith(d)) expFormState.dir = d; });
+        TRANSIT_TYPES.forEach(t => { if (ex.title.includes(t)) expFormState.type = t; });
+      }
+      activeRouteField = !from ? 'from' : 'to';
+
+      openModal(ex ? '費用を編集' : '費用を追加', `
+        <form onsubmit="saveExpenseForm(event, '${esc(expId || '')}')">
+          <div class="form-grid-2">
+            <div class="field">
+              <label>カテゴリー</label>
+              <select name="category" class="select" onchange="onExpenseCategoryChange(this.value)">
+                ${CATEGORIES.map(c => `<option value="${esc(c.id)}" ${cat === c.id ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field">
+              <label>日付 *</label>
+              <input type="date" name="date" class="input" required value="${esc(ex?.date || trip.startDate || '')}">
+            </div>
+          </div>
+
+          <div id="flight-smart-box" class="smart-box ${cat === 'flight' ? '' : 'hidden'}">
+            <div class="smart-label">方向（タップで項目名に入力）</div>
+            <div class="chip-row" style="margin-bottom:8px;">
+              ${DIRECTIONS.map(d => `<button type="button" data-exp-dir="${esc(d)}" class="chip ${expFormState.dir === d ? 'active' : ''}" onclick="selectExpDir('${esc(d)}')">${esc(d)}</button>`).join('')}
+            </div>
+            <div class="smart-label">種別</div>
+            <div class="chip-row">
+              ${TRANSIT_TYPES.map(t => `<button type="button" data-exp-type="${esc(t)}" class="chip ${expFormState.type === t ? 'active' : ''}" onclick="selectExpType('${esc(t)}')">${esc(t)}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="field">
+            <label>項目名 *</label>
+            <input type="text" name="title" id="exp-title-input" class="input" required value="${esc(ex?.title || '')}" placeholder="例：往路航空券">
+          </div>
+
+          <div class="field">
+            <label>金額（円）*</label>
+            <input type="number" name="amount" class="input" min="0" required value="${esc(ex?.amount != null ? ex.amount : '')}" placeholder="例：18500">
+          </div>
+
+          <div id="route-split-section" class="field ${cat === 'flight' ? '' : 'hidden'}">
+            <label>ルート・区間</label>
+            <div class="route-row" style="margin-bottom:8px;">
+              <input type="text" name="routeFrom" id="exp-route-from" class="input ${activeRouteField === 'from' ? 'route-active' : ''}" value="${esc(from)}" placeholder="出発地" onfocus="setActiveRouteField('from')">
+              <button type="button" class="swap-btn" aria-label="入れ替え" onclick="swapRouteInputs()">${ICONS.swap}</button>
+              <input type="text" name="routeTo" id="exp-route-to" class="input ${activeRouteField === 'to' ? 'route-active' : ''}" value="${esc(to)}" placeholder="目的地" onfocus="setActiveRouteField('to')">
+            </div>
+            <div class="chip-row">
+              ${locChips.map(loc => `<button type="button" class="chip-soft" onmousedown="event.preventDefault()" ontouchstart="event.preventDefault(); tapLocationChip('${esc(loc)}')" onclick="tapLocationChip('${esc(loc)}')">${esc(loc)}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="field">
+            <label>航空会社 / 利用先</label>
+            <input type="text" name="provider" id="exp-provider-input" class="input" value="${esc(ex?.provider || '')}" placeholder="例：JAL">
+            <div class="chip-row" style="margin-top:6px;">
+              ${provChips.map(p => `<button type="button" class="chip" onmousedown="event.preventDefault()" ontouchstart="event.preventDefault(); tapProviderChip('${esc(p)}')" onclick="tapProviderChip('${esc(p)}')">${esc(p)}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="field">
+            <label>メモ</label>
+            <input type="text" name="memo" class="input" value="${esc(ex?.memo || '')}" placeholder="例：先得で予約">
+          </div>
+
+          <div class="modal-actions">
+            ${ex ? `<button type="button" class="btn btn-danger" onclick="deleteExpense('${esc(ex.id)}')">削除</button>` : ''}
+            <button type="submit" class="btn btn-primary">保存</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveExpenseForm(e, expId) {
+      e.preventDefault();
+      const trip = getTrip();
+      if (!trip) return;
+      const fd = new FormData(e.target);
+      const category = String(fd.get('category') || 'other');
+      const from = String(fd.get('routeFrom') || '').trim();
+      const to = String(fd.get('routeTo') || '').trim();
+      const route = category === 'flight'
+        ? (from && to ? `${from}⇔${to}` : normalizeRoute(from || to))
+        : '';
+
+      const payload = {
+        category,
+        date: String(fd.get('date') || ''),
+        title: String(fd.get('title') || '').trim(),
+        amount: Number(fd.get('amount') || 0),
+        route,
+        provider: String(fd.get('provider') || '').trim(),
+        memo: String(fd.get('memo') || '').trim()
+      };
+      if (!trip.expenses) trip.expenses = [];
+      if (expId) {
+        const target = trip.expenses.find(i => i.id === expId);
+        if (target) Object.assign(target, payload);
+      } else {
+        trip.expenses.push({ id: uid('ex'), ...payload });
+      }
+      saveData();
+      closeModal();
+      render();
+      showToast('費用を保存しました');
+    }
+
+    function deleteExpense(expId) {
+      const trip = getTrip();
+      if (!trip) return;
+      trip.expenses = (trip.expenses || []).filter(i => i.id !== expId);
+      saveData();
+      closeModal();
+      render();
+      showToast('費用を削除しました');
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'tabilog-backup.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('バックアップを書き出しました');
+    }
+
+    function importData(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          if (!parsed || !Array.isArray(parsed.trips)) throw new Error('invalid');
+          state.data = parsed;
+          saveData();
+          state.selectedTripId = null;
+          render();
+          showToast('データを復元しました');
+        } catch (err) {
+          showToast('JSONファイルの形式が正しくありません');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetSampleData() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+      state.data = { trips: [] };
+      state.selectedTripId = null;
+      render();
+      showToast('すべてのデータを消去しました');
+    }
+
+    // iOS Safari ピンチズーム防止
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(evt => {
+      document.addEventListener(evt, e => e.preventDefault(), { passive: false });
+    });
+    document.addEventListener('touchmove', e => {
+      if (e.touches && e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
+    render();
+  </script>
+</body>
+</html>
